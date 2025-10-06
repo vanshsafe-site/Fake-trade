@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paper Trading App</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #eee;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    .header {
+      text-align: center;
+      padding: 20px 0;
+      margin-bottom: 30px;
+    }
+    h1 {
+      font-size: 2.5em;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 10px;
+    }
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+    .stat-item {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 20px 30px;
+      min-width: 200px;
+      text-align: center;
+    }
+    .stat-label {
+      font-size: 0.9em;
+      color: #aaa;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-size: 1.8em;
+      font-weight: bold;
+      color: #4cafef;
+    }
+    .stat-value.positive {
+      color: #26de81;
+    }
+    .stat-value.negative {
+      color: #fc5c65;
+    }
+    .main-content {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    h2 {
+      color: #667eea;
+      margin: 30px 0 20px;
+      font-size: 1.8em;
+      text-align: center;
+    }
+    .stock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .stock-card {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 20px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .stock-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+      border-color: rgba(102, 126, 234, 0.5);
+    }
+    .stock-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+    }
+    .stock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+    .stock-symbol {
+      font-size: 1.5em;
+      font-weight: bold;
+      color: #fff;
+    }
+    .stock-name {
+      font-size: 0.9em;
+      color: #aaa;
+    }
+    .price-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 15px 0;
+    }
+    .stock-price {
+      font-size: 1.8em;
+      font-weight: bold;
+      color: #4cafef;
+    }
+    .price-change {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+    .price-change.positive {
+      background: rgba(38, 222, 129, 0.2);
+      color: #26de81;
+    }
+    .price-change.negative {
+      background: rgba(252, 92, 101, 0.2);
+      color: #fc5c65;
+    }
+    .trade-controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    .trade-controls input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 1em;
+    }
+    .trade-controls input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.95em;
+      transition: all 0.3s ease;
+    }
+    .btn-buy {
+      background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);
+      color: #fff;
+    }
+    .btn-buy:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(38, 222, 129, 0.4);
+    }
+    .btn-sell {
+      background: linear-gradient(135deg, #fc5c65 0%, #eb3b5a 100%);
+      color: #fff;
+    }
+    .btn-sell:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(252, 92, 101, 0.4);
+    }
+    .portfolio-section {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 30px;
+      margin-top: 40px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th {
+      background: rgba(102, 126, 234, 0.2);
+      padding: 15px;
+      text-align: left;
+      font-weight: bold;
+      color: #667eea;
+      border-bottom: 2px solid rgba(102, 126, 234, 0.5);
+    }
+    td {
+      padding: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .empty-portfolio {
+      text-align: center;
+      padding: 40px;
+      color: #aaa;
+      font-style: italic;
+    }
+    .notification {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      padding: 15px 25px;
+      border-radius: 10px;
+      font-weight: bold;
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+      max-width: 300px;
+    }
+    .notification.success {
+      background: linear-gradient(135deg, #26de81 0%, #20bf6b 100%);
+      color: #fff;
+    }
+    .notification.error {
+      background: linear-gradient(135deg, #fc5c65 0%, #eb3b5a 100%);
+      color: #fff;
+    }
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+    .portfolio-value {
+      color: #26de81;
+    }
+    .portfolio-value.negative {
+      color: #fc5c65;
+    }
+
+    /* Tablet styles */
+    @media (max-width: 1024px) {
+      .stats-bar {
+        gap: 20px;
+      }
+      .stat-item {
+        min-width: 160px;
+        padding: 15px 20px;
+      }
+      .stat-value {
+        font-size: 1.5em;
+      }
+      .stock-grid {
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+      }
+    }
+
+    /* Mobile styles */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+      h2 {
+        font-size: 1.4em;
+        margin: 20px 0 15px;
+      }
+      .header {
+        padding: 15px 0;
+        margin-bottom: 20px;
+      }
+      .stats-bar {
+        gap: 10px;
+      }
+      .stat-item {
+        min-width: calc(50% - 10px);
+        padding: 12px 15px;
+      }
+      .stat-label {
+        font-size: 0.8em;
+      }
+      .stat-value {
+        font-size: 1.3em;
+      }
+      .stock-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+      .stock-card {
+        padding: 15px;
+      }
+      .stock-symbol {
+        font-size: 1.3em;
+      }
+      .stock-price {
+        font-size: 1.5em;
+      }
+      .portfolio-section {
+        padding: 15px;
+        overflow-x: auto;
+      }
+      table {
+        font-size: 0.85em;
+        min-width: 600px;
+      }
+      th, td {
+        padding: 10px 8px;
+      }
+      .notification {
+        right: 10px;
+        top: 10px;
+        max-width: calc(100% - 20px);
+        font-size: 0.9em;
+        padding: 12px 20px;
+      }
+      button {
+        padding: 10px;
+        font-size: 0.9em;
+      }
+    }
+
+    /* Small mobile styles */
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 1.5em;
+      }
+      .header p {
+        font-size: 0.85em;
+      }
+      .stats-bar {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .stat-item {
+        min-width: 100%;
+        padding: 15px;
+      }
+      .stat-label {
+        font-size: 0.85em;
+      }
+      .stat-value {
+        font-size: 1.5em;
+      }
+      .stock-symbol {
+        font-size: 1.2em;
+      }
+      .stock-name {
+        font-size: 0.85em;
+      }
+      .stock-price {
+        font-size: 1.3em;
+      }
+      .price-change {
+        font-size: 0.85em;
+        padding: 4px 8px;
+      }
+      .portfolio-section {
+        padding: 12px;
+      }
+      table {
+        font-size: 0.8em;
+        min-width: 550px;
+      }
+      th, td {
+        padding: 8px 6px;
+      }
+    }
+
+    /* Landscape mobile optimization */
+    @media (max-width: 900px) and (orientation: landscape) {
+      .stats-bar {
+        gap: 15px;
+      }
+      .stat-item {
+        min-width: calc(25% - 15px);
+        padding: 10px 15px;
+      }
+      .stat-value {
+        font-size: 1.3em;
+      }
+      .stock-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📈 Paper Trading Simulator</h1>
+    <p style="color: #aaa;">Practice trading with virtual money</p>
+  </div>
+
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-label">Available Cash</div>
+      <div class="stat-value" id="balance">$10,000.00</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Portfolio Value</div>
+      <div class="stat-value" id="portfolio-value">$0.00</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Total Value</div>
+      <div class="stat-value" id="total-value">$10,000.00</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Profit/Loss</div>
+      <div class="stat-value" id="profit-loss">$0.00</div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <h2>📊 Available Stocks</h2>
+    <div class="stock-grid" id="stock-list"></div>
+
+    <div class="portfolio-section">
+      <h2>💼 Your Portfolio</h2>
+      <div id="portfolio-content">
+        <div class="empty-portfolio">Your portfolio is empty. Start trading to see your positions here!</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const stocks = [
+      { symbol: "AAPL", name: "Apple Inc.", price: 150, initialPrice: 150 },
+      { symbol: "GOOG", name: "Alphabet Inc.", price: 2800, initialPrice: 2800 },
+      { symbol: "TSLA", name: "Tesla Inc.", price: 750, initialPrice: 750 },
+      { symbol: "AMZN", name: "Amazon.com", price: 3300, initialPrice: 3300 },
+      { symbol: "MSFT", name: "Microsoft Corp.", price: 290, initialPrice: 290 },
+      { symbol: "NVDA", name: "NVIDIA Corp.", price: 450, initialPrice: 450 },
+      { symbol: "META", name: "Meta Platforms", price: 320, initialPrice: 320 },
+      { symbol: "NFLX", name: "Netflix Inc.", price: 380, initialPrice: 380 }
+    ];
+
+    let balance = 10000;
+    let portfolio = {};
+    const initialBalance = 10000;
+
+    function showNotification(message, type) {
+      const notification = document.createElement('div');
+      notification.className = `notification ${type}`;
+      notification.textContent = message;
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.style.animation = 'slideIn 0.3s ease reverse';
+        setTimeout(() => notification.remove(), 300);
+      }, 3000);
+    }
+
+    function formatCurrency(amount) {
+      return '$' + amount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    function calculatePortfolioValue() {
+      let total = 0;
+      for (let sym in portfolio) {
+        const stock = stocks.find(s => s.symbol === sym);
+        total += stock.price * portfolio[sym].qty;
+      }
+      return total;
+    }
+
+    function updateStats() {
+      const portfolioValue = calculatePortfolioValue();
+      const totalValue = balance + portfolioValue;
+      const profitLoss = totalValue - initialBalance;
+
+      document.getElementById('balance').textContent = formatCurrency(balance);
+      document.getElementById('portfolio-value').textContent = formatCurrency(portfolioValue);
+      document.getElementById('total-value').textContent = formatCurrency(totalValue);
+      
+      const plElement = document.getElementById('profit-loss');
+      plElement.textContent = formatCurrency(profitLoss);
+      plElement.className = 'stat-value ' + (profitLoss >= 0 ? 'positive' : 'negative');
+    }
+
+    function renderStocks() {
+      const stockListEl = document.getElementById('stock-list');
+      stockListEl.innerHTML = '';
+      
+      stocks.forEach(stock => {
+        const priceChange = ((stock.price - stock.initialPrice) / stock.initialPrice * 100);
+        const changeClass = priceChange >= 0 ? 'positive' : 'negative';
+        const changeSymbol = priceChange >= 0 ? '▲' : '▼';
+        
+        const card = document.createElement('div');
+        card.className = 'stock-card';
+        card.innerHTML = `
+          <div class="stock-header">
+            <div>
+              <div class="stock-symbol">${stock.symbol}</div>
+              <div class="stock-name">${stock.name}</div>
+            </div>
+          </div>
+          <div class="price-info">
+            <div class="stock-price">${formatCurrency(stock.price)}</div>
+            <div class="price-change ${changeClass}">
+              ${changeSymbol} ${Math.abs(priceChange).toFixed(2)}%
+            </div>
+          </div>
+          <div class="trade-controls">
+            <input type="number" min="1" value="1" id="qty-${stock.symbol}" placeholder="Quantity">
+          </div>
+          <div class="btn-group">
+            <button class="btn-buy" onclick="buyStock('${stock.symbol}')">Buy</button>
+            <button class="btn-sell" onclick="sellStock('${stock.symbol}')">Sell</button>
+          </div>
+        `;
+        stockListEl.appendChild(card);
+      });
+    }
+
+    function renderPortfolio() {
+      const contentEl = document.getElementById('portfolio-content');
+      
+      if (Object.keys(portfolio).length === 0) {
+        contentEl.innerHTML = '<div class="empty-portfolio">Your portfolio is empty. Start trading to see your positions here!</div>';
+        return;
+      }
+
+      let tableHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Stock</th>
+              <th>Company</th>
+              <th>Quantity</th>
+              <th>Avg. Price</th>
+              <th>Current Price</th>
+              <th>Total Value</th>
+              <th>P/L</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      for (let sym in portfolio) {
+        const stock = stocks.find(s => s.symbol === sym);
+        const currentValue = stock.price * portfolio[sym].qty;
+        const costBasis = portfolio[sym].avgPrice * portfolio[sym].qty;
+        const profitLoss = currentValue - costBasis;
+        const plPercent = (profitLoss / costBasis * 100);
+        const plClass = profitLoss >= 0 ? 'portfolio-value' : 'portfolio-value negative';
+
+        tableHTML += `
+          <tr>
+            <td><strong>${sym}</strong></td>
+            <td>${stock.name}</td>
+            <td>${portfolio[sym].qty}</td>
+            <td>${formatCurrency(portfolio[sym].avgPrice)}</td>
+            <td>${formatCurrency(stock.price)}</td>
+            <td>${formatCurrency(currentValue)}</td>
+            <td class="${plClass}">
+              ${formatCurrency(profitLoss)} (${plPercent.toFixed(2)}%)
+            </td>
+          </tr>
+        `;
+      }
+
+      tableHTML += '</tbody></table>';
+      contentEl.innerHTML = tableHTML;
+    }
+
+    function buyStock(symbol) {
+      const stock = stocks.find(s => s.symbol === symbol);
+      const qtyInput = document.getElementById("qty-" + symbol);
+      const qty = parseInt(qtyInput.value);
+
+      if (qty < 1 || isNaN(qty)) {
+        showNotification('Please enter a valid quantity!', 'error');
+        return;
+      }
+
+      const cost = stock.price * qty;
+
+      if (cost > balance) {
+        showNotification('Insufficient funds!', 'error');
+        return;
+      }
+
+      balance -= cost;
+      if (!portfolio[symbol]) {
+        portfolio[symbol] = { qty: 0, avgPrice: 0 };
+      }
+      const oldQty = portfolio[symbol].qty;
+      const oldTotal = oldQty * portfolio[symbol].avgPrice;
+      const newTotal = oldTotal + cost;
+      portfolio[symbol].qty += qty;
+      portfolio[symbol].avgPrice = newTotal / portfolio[symbol].qty;
+
+      showNotification(`Bought ${qty} shares of ${symbol} at ${formatCurrency(stock.price)}`, 'success');
+      qtyInput.value = 1;
+      updateStats();
+      renderPortfolio();
+    }
+
+    function sellStock(symbol) {
+      const stock = stocks.find(s => s.symbol === symbol);
+      const qtyInput = document.getElementById("qty-" + symbol);
+      const qty = parseInt(qtyInput.value);
+
+      if (qty < 1 || isNaN(qty)) {
+        showNotification('Please enter a valid quantity!', 'error');
+        return;
+      }
+
+      if (!portfolio[symbol] || portfolio[symbol].qty < qty) {
+        showNotification("You don't own enough shares!", 'error');
+        return;
+      }
+
+      const revenue = stock.price * qty;
+      balance += revenue;
+      portfolio[symbol].qty -= qty;
+      
+      if (portfolio[symbol].qty === 0) {
+        delete portfolio[symbol];
+      }
+
+      showNotification(`Sold ${qty} shares of ${symbol} at ${formatCurrency(stock.price)}`, 'success');
+      qtyInput.value = 1;
+      updateStats();
+      renderPortfolio();
+    }
+
+    // Simulate realistic price changes
+    setInterval(() => {
+      stocks.forEach(s => {
+        const volatility = s.price * 0.015; // 1.5% volatility
+        const change = (Math.random() - 0.5) * 2 * volatility;
+        s.price = Math.max(s.price * 0.5, s.price + change); // Don't go below 50% of current
+      });
+      renderStocks();
+      updateStats();
+      renderPortfolio();
+    }, 3000);
+
+    // Initial render
+    renderStocks();
+    renderPortfolio();
+    updateStats();
+  </script>
+</body>
+</html>
